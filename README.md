@@ -18,11 +18,12 @@ esas fallas). El sistema vincula cada incidente con los reportes previos del mis
 
 ```
 base-de-datos/            BASE DE DATOS I
-├─ migraciones/           DDL numerado (001_ … 017_) ejecutable en orden sobre base vacía
+├─ migraciones/           DDL numerado (001_ … 019_) ejecutable en orden sobre base vacía (018: procedimientos, 019: bitácora y disparadores)
 ├─ sql/                   semilla, consultas, índices, pruebas, herramientas
 ├─ scripts/               migrar.ps1 y generadores (semilla, diccionario, diagrama, documento)
 ├─ diagramas/             diagrama EER (.drawio editable + .png) y su especificación JSON
-└─ documentacion/         entregas, diccionario, decisiones, datos simulados, uso de IA
+└─ documentacion/         entregas, diccionario, decisiones, datos simulados, uso de IA;
+                          entrega3/ = guía de estudio y evidencias de la Entrega 3
 
 programacion/             PROGRAMACIÓN 3
 ├─ backend/               API REST en Java 25 + Spring Boot (capas) e interfaz web en src/main/resources/static

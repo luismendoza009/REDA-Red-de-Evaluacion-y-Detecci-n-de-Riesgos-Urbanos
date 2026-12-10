@@ -3,7 +3,7 @@
 > La política del curso exige declarar **para qué** se
 > usó IA, **en qué partes** y **cómo se verificó**. Cada integrante debe poder explicar cualquier línea.
 
-**Herramientas:** Claude (Anthropic), mediante Claude Code en VS Code, para el desarrollo técnico descrito en esta declaración. ChatGPT (OpenAI) se utilizó como apoyo conversacional individual de Carlos para revisar y actualizar la documentación de la Entrega 2, según se detalla en su fila.
+**Herramientas:** Claude (Anthropic), mediante Claude Code en VS Code y, para la Entrega 3, en una sesión de Claude con acceso a una base PostgreSQL 16 propia de pruebas, para el desarrollo técnico descrito en esta declaración. ChatGPT (OpenAI) se utilizó como apoyo conversacional individual de Carlos para revisar y actualizar la documentación de la Entrega 2, según se detalla en su fila.
 
 ## Base de Datos I
 
@@ -17,6 +17,11 @@
 | Evidencia de índices | Diseñó el experimento y escribió el script | Los planes de ejecución reales quedaron en `evidencia_indices.txt` |
 | Auditoría de normalización, correcciones, decisiones | Redactó los borradores | **Pendiente: revisión del grupo** |
 | Diagrama EER | Escribió el generador y la especificación de la disposición | Revisión visual del PNG; el `.drawio` se abre en app.diagrams.net |
+| **Entrega 3** — procedimientos (`018_procedimientos.sql`) | Escribió los cuatro procedimientos del negocio, con sus validaciones y mensajes | `sql/pruebas/probar_procedimientos_disparadores.sql`: 34 comprobaciones (cada rechazo exige el mensaje esperado y cada llamada correcta se comprueba en las tablas). Evidencia: `documentacion/entrega3/evidencia_procedimientos_disparadores.txt` |
+| **Entrega 3** — bitácora y disparadores (`019_auditoria_y_disparadores.sql`) | Escribió la tabla `auditoria` y cinco disparadores con su justificación de momento, nivel y aplazamiento | Las mismas pruebas, más la reconstrucción desde cero (migraciones 001 a 019 + semilla) con la semilla y las 40 pruebas negativas anteriores sin cambios. El orden de la semilla se ajustó (remisiones antes de calificaciones) por el disparador T1 |
+| **Entrega 3** — consultas JOIN | Escribió J1 a J5 con la pregunta del negocio y la explicación de las filas | Se ejecutaron y se contó a mano el contraste J3 (8 filas) contra J3b (7 filas). Evidencia: `evidencia_consultas_join.txt` |
+| **Entrega 3** — transacciones y aislamiento | Escribió `transacciones.sql` y las sesiones A y B | Se ejecutaron con **dos sesiones reales de `psql`** a la vez (la segunda queda esperando el candado). Salidas en `evidencia_transacciones.txt` y `evidencia_aislamiento_sesion_A/B.txt`. La prueba con dos sesiones destapó un error real (`FOR UPDATE` junto con `JOIN` devolvía "el caso no existe"), corregido y registrado como D36 |
+| **Entrega 3** — auditoría de normalización, decisiones D35 a D40, diccionario, guía de estudio | Actualizó la auditoría (tabla 26, E2 y E6), agregó las decisiones, regeneró el diccionario con la consulta de siempre y redactó la guía | **Pendiente: revisión del grupo.** El diccionario se regeneró desde el esquema real |
 
 ## Programación 3
 
@@ -28,6 +33,10 @@
 | Paleta de colores | Aplicó una paleta validada | Validador de contraste y daltonismo sobre el fondo oscuro |
 
 ## Errores que la verificación encontró (y se corrigieron)
+
+- (Entrega 3) Con dos sesiones a la vez, `SELECT ... JOIN ... FOR UPDATE` en una sola sentencia devolvía 0 filas cuando la otra sesión cambiaba el estado: se separó el candado de la lectura (D36).
+- (Entrega 3) El disparador de calificaciones exigía la remisión aceptada y la semilla insertaba las calificaciones antes: se invirtió el orden en el generador.
+- (Entrega 3) Un primer borrador de `sp_elegir_abogado` pisaba `casos.fecha_consentimiento`, que se da al remitir el caso; se quitó.
 
 - El cambio de estado guardaba el historial sin su reporte (`save` hacía `merge`): lo detectó la prueba de punta a punta.
 - Un reporte rechazado contaba como antecedente: se vio en la prueba del flujo de la demo.

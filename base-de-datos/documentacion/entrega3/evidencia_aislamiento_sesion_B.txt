@@ -1,0 +1,12 @@
+Pager usage is off.
+==================== B — PASO 1: intento elegir OTRO abogado del mismo caso ====================
+>>> Si A aún no ejecutó su CALL, espera; si ya lo hizo, B se quedará colgada en la siguiente línea.
+psql:sql/pruebas/aislamiento_sesion_B.sql:22: ERROR:  El caso 4 ya no está disponible (estado "Aceptado por abogado"): ya tiene abogado o está cerrado.
+CONTEXT:  PL/pgSQL function sp_elegir_abogado(integer,integer,integer) line 36 at RAISE
+>>> B despertó. Como A confirmó primero, el caso ya no está disponible: B fue rechazada (ver ERROR arriba).
+
+==================== B — PASO 2 ====================
+Cuando A esté esperando en el ESCENARIO 2a, presiona ENTER para insertar y confirmar: >>> B insertó y confirmó (autocommit). Vuelve a la terminal A.
+
+==================== B — PASO 3 ====================
+Cuando A esté esperando en el ESCENARIO 2b, presiona ENTER para insertar y confirmar: >>> B insertó y confirmó. Vuelve a la terminal A. Fin de B.

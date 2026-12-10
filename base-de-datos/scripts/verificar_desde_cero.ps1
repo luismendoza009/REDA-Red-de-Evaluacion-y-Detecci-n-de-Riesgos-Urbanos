@@ -75,7 +75,22 @@ $malas | ForEach-Object { Write-Host $_ -ForegroundColor Red }
 Write-Host "Verificaciones: $($filas.Count) - no coinciden: $($malas.Count)"
 if ($malas.Count -gt 0) { $fallos++ }
 
-Write-Host "`n=== 5. Filas por tabla" -ForegroundColor Cyan
+Write-Host "`n=== 5. Procedimientos y disparadores (Entrega 3): cada prueba debe dar OK" -ForegroundColor Cyan
+$r = Ejecutar "sql\pruebas\probar_procedimientos_disparadores.sql"
+$ok = @($r | Where-Object { $_ -match '^\s*OK\s' }).Count
+$r | Where-Object { $_ -cmatch 'FALLA:|ERROR' } | ForEach-Object { Write-Host $_ -ForegroundColor Red }
+Write-Host "Pruebas OK: $ok"
+if (-not ($r | Where-Object { $_ -match 'TODAS LAS PRUEBAS DE LA ENTREGA 3 PASARON' })) { $fallos++ }
+
+Write-Host "`n=== 6. Consultas JOIN de la Entrega 3 (deben ejecutarse sin error)" -ForegroundColor Cyan
+$r = Ejecutar "sql\consultas\consultas_join_entrega3.sql"
+$r | Where-Object { $_ -cmatch 'ERROR' } | ForEach-Object { Write-Host $_ -ForegroundColor Red }
+Write-Host "Consultas ejecutadas: $(@($r | Where-Object { $_ -match '^J\d' }).Count) de 6"
+
+Write-Host "`n=== 7. Guion de tres transacciones (COMMIT, ROLLBACK, SAVEPOINT; sus errores son a proposito)" -ForegroundColor Cyan
+& $psql @conexion -d $BaseDatos -q -P pager=off -f (Join-Path $raiz "sql\pruebas\transacciones.sql") 2>&1 | ForEach-Object { Write-Host "$_" }
+
+Write-Host "`n=== 8. Filas por tabla" -ForegroundColor Cyan
 & $psql @conexion -d $BaseDatos -At -P pager=off -c @"
 SELECT rpad(c.relname, 24) || (xpath('//n/text()', query_to_xml('SELECT count(*) AS n FROM ' || quote_ident(c.relname), false, false, '')))[1]::text
 FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace

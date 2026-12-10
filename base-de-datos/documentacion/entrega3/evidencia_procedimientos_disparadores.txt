@@ -1,0 +1,174 @@
+--- P1 sp_cambiar_estado_reporte
+                                            debe_fallar_con                                             
+--------------------------------------------------------------------------------------------------------
+ OK  reporte inexistente  ->  El reporte 999999 no existe. Revise el número en la bandeja del operador.
+(1 row)
+
+                                                                  debe_fallar_con                                                                  
+---------------------------------------------------------------------------------------------------------------------------------------------------
+ OK  estado inexistente  ->  El estado "Volando" no existe. Estados válidos: Pendiente, En revisión, Validado, En proceso, Solucionado, Rechazado.
+(1 row)
+
+                      debe_fallar_con                      
+-----------------------------------------------------------
+ OK  usuario inexistente  ->  El usuario 999999 no existe.
+(1 row)
+
+                                                             debe_fallar_con                                                              
+------------------------------------------------------------------------------------------------------------------------------------------
+ OK  un ciudadano no cambia estados  ->  El usuario 11 (rol CIUDADANO) no puede cambiar estados: solo un OPERADOR o ADMINISTRADOR activo.
+(1 row)
+
+                                                         debe_fallar_con                                                         
+---------------------------------------------------------------------------------------------------------------------------------
+ OK  transición saltada Pendiente -> Solucionado  ->  Transición no permitida: de "Pendiente" no se puede pasar a "Solucionado".
+(1 row)
+
+                          debe_fallar_con                           
+--------------------------------------------------------------------
+ OK  mismo estado  ->  El reporte 85 ya está en estado "Pendiente".
+(1 row)
+
+              afirmar               
+------------------------------------
+ OK  el historial recibió el cambio
+(1 row)
+
+                      afirmar                       
+----------------------------------------------------
+ OK  T2: el disparador actualizó reportes.id_estado
+(1 row)
+
+--- P2 sp_postular_abogado
+                   debe_fallar_con                   
+-----------------------------------------------------
+ OK  caso inexistente  ->  El caso 999999 no existe.
+(1 row)
+
+                      debe_fallar_con                      
+-----------------------------------------------------------
+ OK  abogado inexistente  ->  El abogado 999999 no existe.
+(1 row)
+
+                                                      debe_fallar_con                                                       
+----------------------------------------------------------------------------------------------------------------------------
+ OK  abogado sin verificar  ->  El abogado 5 está pendiente de verificación de la tarjeta profesional: no puede postularse.
+(1 row)
+
+                                              debe_fallar_con                                               
+------------------------------------------------------------------------------------------------------------
+ OK  caso que no está Remitido  ->  El caso 1 está en estado "Cerrado": solo se postula a casos "Remitido".
+(1 row)
+
+                           debe_fallar_con                           
+---------------------------------------------------------------------
+ OK  postulación repetida  ->  El abogado 2 ya se postuló al caso 4.
+(1 row)
+
+--- P3 sp_elegir_abogado
+                   debe_fallar_con                   
+-----------------------------------------------------
+ OK  caso inexistente  ->  El caso 999999 no existe.
+(1 row)
+
+                      debe_fallar_con                      
+-----------------------------------------------------------
+ OK  abogado inexistente  ->  El abogado 999999 no existe.
+(1 row)
+
+                                       debe_fallar_con                                        
+----------------------------------------------------------------------------------------------
+ OK  quien elige no es el dueño  ->  Solo el ciudadano dueño del caso 4 puede elegir abogado.
+(1 row)
+
+                                                debe_fallar_con                                                
+---------------------------------------------------------------------------------------------------------------
+ OK  caso ya cerrado  ->  El caso 1 ya no está disponible (estado "Cerrado"): ya tiene abogado o está cerrado.
+(1 row)
+
+                                         debe_fallar_con                                          
+--------------------------------------------------------------------------------------------------
+ OK  abogado que no se postuló  ->  El abogado 1 no tiene una postulación pendiente en el caso 4.
+(1 row)
+
+                     afirmar                     
+-------------------------------------------------
+ OK  una postulación ELEGIDA y ninguna pendiente
+(1 row)
+
+                   afirmar                   
+---------------------------------------------
+ OK  se creó la remisión ACEPTADA con tarifa
+(1 row)
+
+                                 afirmar                                 
+-------------------------------------------------------------------------
+ OK  el caso quedó "Aceptado por abogado" (el consentimiento ya existía)
+(1 row)
+
+                                 afirmar                                 
+-------------------------------------------------------------------------
+ OK  T3: la bitácora registró la remisión y el cambio de estado del caso
+(1 row)
+
+--- P4 sp_registrar_calificacion
+                   debe_fallar_con                   
+-----------------------------------------------------
+ OK  caso inexistente  ->  El caso 999999 no existe.
+(1 row)
+
+                                                        debe_fallar_con                                                        
+-------------------------------------------------------------------------------------------------------------------------------
+ OK  caso aún no cerrado  ->  El caso 4 está en estado "Aceptado por abogado": solo se califica cuando el caso está "Cerrado".
+(1 row)
+
+                                  debe_fallar_con                                  
+-----------------------------------------------------------------------------------
+ OK  puntaje fuera de rango  ->  El puntaje debe estar entre 1 y 5 (se recibió 9).
+(1 row)
+
+                                           debe_fallar_con                                           
+-----------------------------------------------------------------------------------------------------
+ OK  caso ya calificado  ->  El caso 1 ya fue calificado: solo se permite una calificación por caso.
+(1 row)
+
+--- T1 BEFORE por fila (calificaciones): inserción directa que viola la regla
+                                                                debe_fallar_con                                                                
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ OK  calificar un caso que no está cerrado  ->  No se puede calificar el caso 4: está en estado "Aceptado por abogado" y debe estar "Cerrado".
+(1 row)
+
+                                                  debe_fallar_con                                                   
+--------------------------------------------------------------------------------------------------------------------
+ OK  calificar a un abogado que no es el del caso  ->  El abogado 2 no es el abogado aceptado del caso 1 (es el 1).
+(1 row)
+
+--- T4 BEFORE por sentencia: la bitácora no se toca
+                                             debe_fallar_con                                             
+---------------------------------------------------------------------------------------------------------
+ OK  UPDATE sobre la bitácora  ->  La bitácora "auditoria" es de solo lectura: UPDATE no está permitido.
+(1 row)
+
+                                             debe_fallar_con                                             
+---------------------------------------------------------------------------------------------------------
+ OK  DELETE sobre la bitácora  ->  La bitácora "auditoria" es de solo lectura: DELETE no está permitido.
+(1 row)
+
+                                               debe_fallar_con                                               
+-------------------------------------------------------------------------------------------------------------
+ OK  TRUNCATE sobre la bitácora  ->  La bitácora "auditoria" es de solo lectura: TRUNCATE no está permitido.
+(1 row)
+
+--- T5 constraint trigger aplazado: los pesos suman 1 (el chequeo espera al COMMIT)
+                               afirmar                               
+---------------------------------------------------------------------
+ OK  con la suma en 0.4 el INSERT NO falla: el chequeo está aplazado
+(1 row)
+
+psql:sql/pruebas/probar_procedimientos_disparadores.sql:129: NOTICE:  OK  pesos que suman 0.4 rechazados al revisar: Los pesos de la versión 6 suman 0.4000 y deben sumar exactamente 1.
+              afirmar               
+------------------------------------
+ OK  con 0.4 + 0.6 la revisión pasa
+(1 row)
+
+TODAS LAS PRUEBAS DE LA ENTREGA 3 PASARON (la transacción se deshizo: no queda nada).

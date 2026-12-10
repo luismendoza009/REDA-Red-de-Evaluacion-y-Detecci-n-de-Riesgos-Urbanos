@@ -37,13 +37,6 @@ INSERT INTO postulaciones (id_postulacion, id_caso, id_abogado, mensaje, estado,
   (21, 10, 1, 'Tengo experiencia en demandas de reparación directa contra el municipio por vías en mal estado. Con los antecedentes del punto el caso es sólido; puedo revisarlo esta misma semana.', 'ELEGIDA', '2026-07-19', '2026-07-21'),
   (22, 10, 4, 'He llevado varios casos de falla en el servicio por alcantarillado y alumbrado. Le explico el proceso sin costo inicial y reviso con usted la evidencia y los plazos.', 'NO_ELEGIDA', '2026-07-20', '2026-07-21');
 
-INSERT INTO calificaciones (id_calificacion, id_caso, id_abogado, puntaje, comentario, fecha) VALUES
-  (1, 1, 1, 4, 'Buen acompañamiento, aunque a veces tardaba en responder los mensajes.', '2026-07-21'),
-  (2, 3, 2, 4, 'Conoce bien estos procesos. Recomendado.', '2026-08-03'),
-  (3, 2, 4, 5, 'Muy claro desde la primera cita; me explicó cada paso y estuvo pendiente todo el tiempo.', '2026-07-21'),
-  (4, 5, 3, 3, 'Cumplió, pero esperaba más comunicación durante el proceso.', '2026-09-07'),
-  (5, 10, 1, 5, 'Excelente. Usó los reportes previos del punto y la entidad aceptó conciliar.', '2026-08-22');
-
 INSERT INTO remisiones (id_remision, id_caso, id_abogado, fecha_envio, estado_remision, fecha_respuesta, motivo_rechazo, valor_cobrado) VALUES
   (1, 1, 1, '2026-06-12', 'ACEPTADA', '2026-06-12', NULL, 200000),
   (2, 2, 4, '2026-06-14', 'ACEPTADA', '2026-06-14', NULL, 200000),
@@ -51,4 +44,11 @@ INSERT INTO remisiones (id_remision, id_caso, id_abogado, fecha_envio, estado_re
   (4, 5, 3, '2026-08-07', 'ACEPTADA', '2026-08-07', NULL, 120000),
   (5, 6, 3, '2026-08-16', 'ACEPTADA', '2026-08-16', NULL, 200000),
   (6, 10, 1, '2026-07-21', 'ACEPTADA', '2026-07-21', NULL, 120000);
+
+INSERT INTO calificaciones (id_calificacion, id_caso, id_abogado, puntaje, comentario, fecha) VALUES
+  (1, 1, 1, 4, 'Buen acompañamiento, aunque a veces tardaba en responder los mensajes.', '2026-07-21'),
+  (2, 3, 2, 4, 'Conoce bien estos procesos. Recomendado.', '2026-08-03'),
+  (3, 2, 4, 5, 'Muy claro desde la primera cita; me explicó cada paso y estuvo pendiente todo el tiempo.', '2026-07-21'),
+  (4, 5, 3, 3, 'Cumplió, pero esperaba más comunicación durante el proceso.', '2026-09-07'),
+  (5, 10, 1, 5, 'Excelente. Usó los reportes previos del punto y la entidad aceptó conciliar.', '2026-08-22');
 

@@ -1,0 +1,62 @@
+Pager usage is off.
+==================== ESCENARIO 1: elección simultánea (caso  4 , abogado A = 2 ) ====================
+ transaction_isolation 
+-----------------------
+ read committed
+(1 row)
+
+>>> A ya ejecutó la elección y TIENE EL CANDADO de la fila del caso, pero NO ha hecho COMMIT.
+>>> Ahora ve a la terminal B (paso 1). B quedará "colgada" esperando. Luego vuelve aquí.
+Cuando B esté colgada, presiona ENTER aquí para hacer COMMIT: >>> A confirmó. B debe despertar y mostrar un error claro. Estado final del caso:
+ id_abogado |   estado   
+------------+------------
+          2 | ELEGIDA
+          3 | NO_ELEGIDA
+(2 rows)
+
+
+==================== ESCENARIO 2a: READ COMMITTED (por defecto) ====================
+ transaction_isolation 
+-----------------------
+ read committed
+(1 row)
+
+ reportes_zona_1_primera_lectura 
+---------------------------------
+                              11
+(1 row)
+
+>>> Ve a la terminal B (paso 2): presiona ENTER allá para que B inserte un reporte y haga COMMIT. Luego vuelve.
+Cuando B haya confirmado, presiona ENTER aquí:  reportes_zona_1_segunda_lectura 
+---------------------------------
+                              12
+(1 row)
+
+>>> Las dos cifras DIFIEREN dentro de la misma transacción: lectura no repetible / fantasma.
+
+==================== ESCENARIO 2b: REPEATABLE READ ====================
+ transaction_isolation 
+-----------------------
+ repeatable read
+(1 row)
+
+ reportes_zona_1_primera_lectura 
+---------------------------------
+                              12
+(1 row)
+
+>>> Ve a la terminal B (paso 3): presiona ENTER allá para que B inserte OTRO reporte y confirme. Luego vuelve.
+Cuando B haya confirmado, presiona ENTER aquí:  reportes_zona_1_segunda_lectura 
+---------------------------------
+                              12
+(1 row)
+
+>>> Las dos cifras son IGUALES: A trabaja con una foto (snapshot) tomada al empezar. Anomalía evitada.
+ reportes_zona_1_despues_del_commit 
+------------------------------------
+                                 13
+(1 row)
+
+
+==================== LIMPIEZA: deja la demostración como estaba ====================
+Listo. (La bitácora conserva el rastro de la elección y de su reversión: así debe ser.)

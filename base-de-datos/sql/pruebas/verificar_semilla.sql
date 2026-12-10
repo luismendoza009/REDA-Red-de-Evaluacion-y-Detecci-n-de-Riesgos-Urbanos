@@ -26,7 +26,7 @@ WHERE previo IS NOT NULL AND previo <> id_estado_anterior;
 \echo '3. Ningún cambio de estado es anterior a la creación del reporte. Esperado: 0'
 SELECT count(*) FROM historial_estados h JOIN reportes r USING (id_reporte) WHERE h.fecha_cambio < r.fecha_reporte;
 
-\echo '4. Todo reporte INCIDENTE tiene su fila en incidentes (regla que irá en un trigger en la Entrega 3). Esperado: 0'
+\echo '4. Todo reporte INCIDENTE tiene su fila en incidentes (el sentido contrario, incidente -> reporte INCIDENTE, lo fuerza la FK compuesta). Esperado: 0'
 SELECT count(*) FROM reportes r
 WHERE r.tipo_reporte = 'INCIDENTE' AND NOT EXISTS (SELECT 1 FROM incidentes i WHERE i.id_reporte = r.id_reporte);
 
@@ -58,7 +58,7 @@ JOIN incidentes i USING (id_incidente)
 WHERE NOT EXISTS (SELECT 1 FROM historial_estados h JOIN estados e ON e.id_estado = h.id_estado_nuevo
                   WHERE h.id_reporte = i.id_reporte AND e.nombre = 'Validado' AND h.fecha_cambio <= c.fecha_creacion);
 
-\echo '9. Los pesos de cada versión de índice suman 1 (regla que irá en un trigger en la Entrega 3). Esperado: 0'
+\echo '9. Los pesos de cada versión de índice suman 1 (desde la Entrega 3 lo valida trg_pesos_suman_uno, aplazado al COMMIT). Esperado: 0'
 SELECT count(*) FROM (SELECT id_version FROM parametros_indice GROUP BY id_version HAVING sum(peso) <> 1) t;
 
 \echo '10. Remisiones: se envían después de abrir el caso. Esperado: 0'

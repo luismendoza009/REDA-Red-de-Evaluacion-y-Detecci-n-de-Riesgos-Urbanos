@@ -3,7 +3,7 @@
 > Generado automaticamente desde el esquema real (`scripts/generar_diccionario.ps1`). No editar a mano:
 > los significados vienen de los `COMMENT ON` de las migraciones.
 >
-> Migraciones aplicadas: 001_catalogos.sql, 002_usuarios.sql, 003_reportes.sql, 004_incidentes.sql, 005_casos.sql, 006_indices_priorizacion.sql, 007_indices.sql, 008_vistas.sql, 009_situacion_casos_mapa.sql, 010_postulaciones_y_cuentas.sql, 011_calificaciones.sql, 012_ubicacion_zonas.sql, 013_foto_perfil.sql, 014_bloqueos_login.sql, 015_notificaciones.sql, 016_textos_acotados.sql, 017_bloqueos_login_nombre_check.sql
+> Migraciones aplicadas: 001_catalogos.sql, 002_usuarios.sql, 003_reportes.sql, 004_incidentes.sql, 005_casos.sql, 006_indices_priorizacion.sql, 007_indices.sql, 008_vistas.sql, 009_situacion_casos_mapa.sql, 010_postulaciones_y_cuentas.sql, 011_calificaciones.sql, 012_ubicacion_zonas.sql, 013_foto_perfil.sql, 014_bloqueos_login.sql, 015_notificaciones.sql, 016_textos_acotados.sql, 017_bloqueos_login_nombre_check.sql, 018_procedimientos.sql, 019_auditoria_y_disparadores.sql
 >
 > Etiquetas: **[PERSONAL]** dato personal (Ley 1581 de 2012) - **[SENSIBLE]** dato sensible de salud -
 > **[SIMULADO]** valor simulado para el proyecto de aula. La medida de proteccion se indica en cada columna.
@@ -610,4 +610,28 @@ Avisos privados al autor cuando cambia el estado de uno de sus reportes.
 
 - `ix_notificaciones_no_leidas`: `btree (id_usuario) WHERE (fecha_lectura IS NULL)`
 - `ix_notificaciones_usuario_recientes`: `btree (id_usuario, fecha_creacion DESC)`
+
+## auditoria
+
+Bitácora de cambios sensibles (casos y remisiones). Solo la escriben los disparadores; nadie la modifica ni la borra.
+
+| Columna | Tipo | Nulo | Claves | Defecto | Significado de negocio |
+|---|---|---|---|---|---|
+| id_auditoria | INTEGER | No | PK | identidad | Identificador único; su orden es el orden real de los hechos. |
+| tabla | VARCHAR(40) | No |  |  | Tabla donde ocurrió el cambio. |
+| operacion | VARCHAR(6) | No |  |  | INSERT, UPDATE o DELETE. |
+| id_registro | INTEGER | No |  |  | Llave primaria de la fila afectada. |
+| datos_anteriores | JSONB | Sí |  |  | La fila antes del cambio (NULL en INSERT). |
+| datos_nuevos | JSONB | Sí |  |  | La fila después del cambio (NULL en DELETE). |
+| usuario_bd | VARCHAR(63) | No |  | CURRENT_USER | Usuario de la base de datos que hizo el cambio. |
+| fecha | DATE | No |  | CURRENT_DATE | Día del cambio. |
+
+**Restricciones:**
+
+- `ck_auditoria_datos`: `CHECK (((((operacion)::text = 'INSERT'::text) AND (datos_anteriores IS NULL) AND (datos_nuevos IS NOT NULL)) OR (((operacion)::text = 'UPDATE'::text) AND (datos_anteriores IS NOT NULL) AND (datos_nuevos IS NOT NULL)) OR (((operacion)::text = 'DELETE'::text) AND (datos_anteriores IS NOT NULL) AND (datos_nuevos IS NULL))))`
+- `ck_auditoria_operacion`: `CHECK (((operacion)::text = ANY ((ARRAY['INSERT'::character varying, 'UPDATE'::character varying, 'DELETE'::character varying])::text[])))`
+
+**Índices adicionales:**
+
+- `ix_auditoria_registro`: `btree (tabla, id_registro)`
 

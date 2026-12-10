@@ -1,0 +1,77 @@
+Pager usage is off.
+
+=== ESTADO INICIAL: no hay filas de demostración ===
+ reportes_demo 
+---------------
+             0
+(1 row)
+
+
+=== T-A: TRANSACCIÓN QUE CONFIRMA (COMMIT) ===
+BEGIN
+INSERT 0 1
+CALL
+--- dentro de la transacción ya se ve el reporte (solo esta sesión lo ve todavía):
+ id_reporte |   estado    
+------------+-------------
+        138 | En revisión
+(1 row)
+
+COMMIT
+--- DESPUÉS DEL COMMIT: el reporte, su historial y el estado sincronizado por el disparador quedaron guardados:
+ id_reporte |   estado    | filas_historial 
+------------+-------------+-----------------
+        138 | En revisión |               1
+(1 row)
+
+
+=== T-B: TRANSACCIÓN QUE SE DESHACE (ROLLBACK), con una sentencia que falla ===
+BEGIN
+INSERT 0 1
+--- esta sentencia FALLA a propósito (Pendiente -> Solucionado no es una transición válida):
+psql:sql/pruebas/transacciones.sql:50: ERROR:  Transición no permitida: de "Pendiente" no se puede pasar a "Solucionado".
+CONTEXT:  PL/pgSQL function sp_cambiar_estado_reporte(integer,character varying,integer,text) line 49 at RAISE
+--- tras el error la transacción queda ABORTADA: cualquier sentencia siguiente se ignora hasta el ROLLBACK:
+psql:sql/pruebas/transacciones.sql:52: ERROR:  current transaction is aborted, commands ignored until end of transaction block
+ROLLBACK
+--- DESPUÉS DEL ROLLBACK: ni el reporte ni nada de lo que hizo la transacción existe (0 filas):
+ reportes_t_b 
+--------------
+            0
+(1 row)
+
+
+=== T-C: TRANSACCIÓN CON ROLLBACK TO SAVEPOINT (se deshace solo una parte) ===
+BEGIN
+INSERT 0 1
+SAVEPOINT
+INSERT 0 1
+--- esta sentencia FALLA: el operador no existe. La transacción queda abortada...
+psql:sql/pruebas/transacciones.sql:72: ERROR:  El usuario 999999 no existe.
+CONTEXT:  PL/pgSQL function sp_cambiar_estado_reporte(integer,character varying,integer,text) line 32 at RAISE
+--- ...pero ROLLBACK TO SAVEPOINT la reanuda, descartando solo lo hecho DESPUÉS del savepoint (la parte 2):
+ROLLBACK
+CALL
+COMMIT
+--- DESPUÉS DEL COMMIT: queda la parte 1 (con su cambio de estado); la parte 2 y la sentencia fallida no dejaron nada:
+                descripcion                 |   estado    
+--------------------------------------------+-------------
+ DEMO ENTREGA 3 - T-C parte 1 (se conserva) | En revisión
+(1 row)
+
+
+=== RESUMEN: qué sobrevivió de cada transacción ===
+         demostracion         | filas 
+------------------------------+-------
+ DEMO ENTREGA 3 - T-A confirm |     1
+ DEMO ENTREGA 3 - T-C parte 1 |     1
+(2 rows)
+
+
+=== LIMPIEZA de las filas de prueba (el historial se borra en cascada) ===
+DELETE 2
+ reportes_demo_restantes 
+-------------------------
+                       0
+(1 row)
+
