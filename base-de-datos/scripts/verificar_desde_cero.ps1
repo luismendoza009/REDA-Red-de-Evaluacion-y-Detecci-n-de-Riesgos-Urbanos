@@ -48,6 +48,10 @@ $conexion = @("-h", $Servidor, "-p", $Puerto, "-U", $Usuario)
 $fallos = 0
 
 function Ejecutar([string]$archivo) {
+    # En Windows PowerShell 5.1, "2>&1" convierte cada linea de stderr de psql (los NOTICE) en un error;
+    # con "Stop" el guion se cortaria en el primer NOTICE. Aqui se lee como texto y la falla real
+    # la decide el codigo de salida de psql (ON_ERROR_STOP=1).
+    $ErrorActionPreference = "Continue"
     $salida = & $psql @conexion -d $BaseDatos -v ON_ERROR_STOP=1 -q -f (Join-Path $raiz $archivo) 2>&1 | ForEach-Object { "$_" }
     if ($LASTEXITCODE -ne 0) { $script:fallos++ }
     return $salida
@@ -88,7 +92,9 @@ $r | Where-Object { $_ -cmatch 'ERROR' } | ForEach-Object { Write-Host $_ -Foreg
 Write-Host "Consultas ejecutadas: $(@($r | Where-Object { $_ -match '^J\d' }).Count) de 6"
 
 Write-Host "`n=== 7. Guion de tres transacciones (COMMIT, ROLLBACK, SAVEPOINT; sus errores son a proposito)" -ForegroundColor Cyan
+$ErrorActionPreference = "Continue"   # los errores de este guion son a proposito y salen por stderr
 & $psql @conexion -d $BaseDatos -q -P pager=off -f (Join-Path $raiz "sql\pruebas\transacciones.sql") 2>&1 | ForEach-Object { Write-Host "$_" }
+$ErrorActionPreference = "Stop"
 
 Write-Host "`n=== 8. Filas por tabla" -ForegroundColor Cyan
 & $psql @conexion -d $BaseDatos -At -P pager=off -c @"
