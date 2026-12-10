@@ -1,7 +1,7 @@
 # Auditoría de normalización — REDA (Entrega 2)
 
-> Actualizada al esquema real: migraciones 001 a 017 (25 tablas).
-> La migración 016 añade CHECK de longitud máxima a textos libres, y la 017 nombra explícitamente el CHECK de intentos fallidos. La migración 015 agrega notificaciones privadas para el autor del reporte.
+> Actualizada al esquema real: migraciones 001 a 019 (26 tablas).
+> La migración 016 añade CHECK de longitud máxima a textos libres, y la 017 nombra explícitamente el CHECK de intentos fallidos. La migración 015 agrega notificaciones privadas para el autor del reporte. **Entrega 3:** la migración 019 agrega la tabla `auditoria` (bitácora) y los disparadores que controlan las redundancias E2, E5 y E6 (ver las notas de cada una).
 
 Método: para cada tabla se listan las dependencias funcionales (DF) no triviales, las claves
 candidatas y la verificación de forma normal. Recordatorio de criterios:
@@ -45,6 +45,17 @@ guarda y se muestra entero, nunca se consulta ni se actualiza por partes (ver ex
 | 23 | calificaciones | {id_calificacion}, {id_caso} | FNBC | E6: id_abogado también se deduce del caso |
 | 24 | notificaciones | {id_notificacion}, {id_usuario, id_historial} | FNBC | Un cambio puede avisarse una vez a su ciudadano destinatario |
 | 25 | bloqueos_login | {correo} | FNBC | Estado aislado para evitar revelar si una cuenta existe |
+| 26 | auditoria | {id_auditoria} | FNBC | Bitácora de solo lectura alimentada por disparadores (Entrega 3) |
+
+## Cómo se lee cada tabla (criterio de la Entrega 3)
+
+Para cada tabla se escriben: **(a)** sus dependencias funcionales (DF) no triviales, **(b)** sus claves
+candidatas y **(c)** el veredicto. Una tabla está en **3FN** cuando en cada DF `X → A` ocurre que X es
+superclave **o** A es un atributo primo (parte de alguna clave candidata); está en **FNBC** cuando X es
+superclave **siempre**, sin la salvedad de los atributos primos. Como en REDA todo determinante es una clave
+(primaria o alternativa `UNIQUE`), esa condición se cumple en casi todas las tablas, por eso son FNBC. Las
+únicas tablas donde el veredicto necesita explicación son `reportes` (E1 y E2), `incidentes` (E3, que queda en
+3FN y no en FNBC) y las redundancias entre tablas E4 a E6.
 
 ## Detalle por tabla
 
@@ -93,7 +104,7 @@ latitud, longitud, fecha_reporte, nivel_gravedad. Los nombres de categoría, zon
   (no una DF dentro de reportes, así que no rompe la FNBC), mantenida a propósito: el estado actual se
   consulta en casi todas las pantallas y calcularlo cada vez exige ordenar el historial. El riesgo
   (que ambos se desincronicen) se controla con la comprobación 1 de `sql/pruebas/verificar_semilla.sql`
-  y, en la Entrega 3, con una transacción o un trigger que actualice ambos a la vez.
+  y, desde la Entrega 3, con el disparador `trg_historial_sincroniza_estado` (migración 019), que copia el estado nuevo del historial a `reportes.id_estado` en la misma transacción.
 
 **10. evidencias** — id_evidencia → (todo); ruta_imagen → (todo); hash_sha256 → (todo). El tipo y el
 tamaño dependen del archivo, y el archivo está identificado por su hash, que es clave candidata, así que
@@ -167,7 +178,7 @@ parcial `uq_postulaciones_una_elegida (id_caso) WHERE estado = 'ELEGIDA'`.
   crea la remisión ACEPTADA con el mismo par (id_caso, id_abogado). Es una redundancia entre tablas, a
   propósito: la postulación registra el *interés* del abogado y la remisión el *hecho que se cobra*, con
   su valor pactado. Las dos se escriben en la misma transacción de la aplicación, de modo que no pueden
-  quedar desalineadas.
+  quedar desalineadas. Desde la Entrega 3 esa transacción también existe en la base: `CALL sp_elegir_abogado(...)`.
 
 **22. tokens_recuperacion** — id_token → id_usuario, hash_token, fecha_creacion, fecha_expiracion, fecha_uso;
 hash_token → id_token (y lo demás). FNBC. `fecha_expiracion` no se deriva de `fecha_creacion`: la vigencia
@@ -189,13 +200,19 @@ para cuentas existentes e inexistentes, sin permitir enumerarlas. FNBC.
 - **E6 — id_abogado.** El abogado calificado también se puede deducir del caso (es el de su remisión
   aceptada). Se guarda para tener la FK a abogados y el índice `ix_calificaciones_abogado`, que hace
   rápida la consulta de reputación. Que coincida con el abogado del caso lo valida hoy la aplicación;
-  es candidato a un trigger de validación en la Entrega 3.
+  desde la Entrega 3 lo valida el disparador `trg_calificaciones_validar` (BEFORE, por fila).
+
+**26. auditoria** — id_auditoria → tabla, operacion, id_registro, datos_anteriores, datos_nuevos, usuario_bd,
+fecha. Una sola clave candidata (el identificador); el resto describe ese único evento y ningún atributo no
+clave determina a otro. FNBC. Los dos JSONB son una *foto* inmutable de la fila antes y después del cambio
+(igual que E4: se guardan y muestran completos, nunca se consultan ni actualizan por partes). `id_registro` no
+es una FK a propósito: la bitácora cubre varias tablas y debe sobrevivir al borrado de la fila que describe.
 
 ## Conclusión
 
-24 de 25 tablas están en FNBC. `reportes` está en FNBC, con una dependencia del mundo real que no es
+25 de 26 tablas están en FNBC. `reportes` está en FNBC, con una dependencia del mundo real que no es
 verificable con los datos actuales (E1) y una redundancia controlada entre tablas (E2). `incidentes` está
 en 3FN por una columna constante que existe para ganar integridad declarativa (E3). E5 y E6 no son
 violaciones de forma normal sino redundancias controladas entre tablas (la elección se guarda en una sola
 transacción y el abogado calificado lo toma la aplicación del propio caso). Ninguna excepción permite anomalías de actualización sin control: cada una tiene un mecanismo de
-verificación (CHECK, prueba o trigger planificado).
+verificación (CHECK, disparador de la migración 019 o prueba en `sql/pruebas/`).

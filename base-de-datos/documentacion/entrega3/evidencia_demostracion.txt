@@ -1,0 +1,64 @@
+Pager usage is off.
+
+######## 1. UN PROCEDIMIENTO FALLANDO ########
+1a. El operador intenta saltar de Pendiente a Solucionado:
+psql:sql/pruebas/demostracion_entrega3.sql:24: ERROR:  Transición no permitida: de "Pendiente" no se puede pasar a "Solucionado".
+CONTEXT:  PL/pgSQL function sp_cambiar_estado_reporte(integer,character varying,integer,text) line 49 at RAISE
+1b. Se llama con un reporte que no existe:
+psql:sql/pruebas/demostracion_entrega3.sql:26: ERROR:  El reporte 999999 no existe. Revise el número en la bandeja del operador.
+CONTEXT:  PL/pgSQL function sp_cambiar_estado_reporte(integer,character varying,integer,text) line 15 at RAISE
+1c. Un abogado que no se postuló no puede ser elegido:
+psql:sql/pruebas/demostracion_entrega3.sql:28: ERROR:  El abogado 1 no tiene una postulación pendiente en el caso 4.
+CONTEXT:  PL/pgSQL function sp_elegir_abogado(integer,integer,integer) line 43 at RAISE
+1d. Y la llamada correcta sí funciona (dentro de una transacción que luego se deshace):
+BEGIN
+CALL
+
+######## 2. UN DISPARADOR ACTUANDO ########
+2a. T2 (AFTER por fila): el procedimiento solo insertó en historial_estados, pero reportes.id_estado ya cambió:
+ id_reporte | estado_en_reportes | ultimo_en_historial 
+------------+--------------------+---------------------
+         85 | En revisión        | En revisión
+(1 row)
+
+2b. T3 (AFTER por fila, bitácora): elegir abogado deja rastro en la tabla auditoria:
+CALL
+ id_auditoria |   tabla    | operacion | id_registro | estado_caso_antes | estado_caso_despues 
+--------------+------------+-----------+-------------+-------------------+---------------------
+           20 | casos      | UPDATE    |           4 | 3                 | 4
+           19 | remisiones | INSERT    |           8 |                   | 
+(2 rows)
+
+2c. T1 (BEFORE por fila): se rechaza calificar un caso que no está cerrado:
+psql:sql/pruebas/demostracion_entrega3.sql:48: ERROR:  No se puede calificar el caso 4: está en estado "Aceptado por abogado" y debe estar "Cerrado".
+CONTEXT:  PL/pgSQL function fn_calificaciones_validar() line 10 at RAISE
+ROLLBACK
+2d. T4 (BEFORE por sentencia): nadie borra la bitácora:
+psql:sql/pruebas/demostracion_entrega3.sql:52: ERROR:  La bitácora "auditoria" es de solo lectura: DELETE no está permitido.
+CONTEXT:  PL/pgSQL function fn_auditoria_inmutable() line 3 at RAISE
+
+######## 3. UNA TRANSACCIÓN DESHECHA ########
+ remisiones_antes 
+------------------
+                6
+(1 row)
+
+BEGIN
+CALL
+ remisiones_dentro_de_la_transaccion 
+-------------------------------------
+                                   7
+(1 row)
+
+ROLLBACK
+ remisiones_despues_del_rollback 
+---------------------------------
+                               6
+(1 row)
+
+ estado_del_caso_tras_el_rollback 
+----------------------------------
+ Remitido
+(1 row)
+
+(Todo volvió a como estaba: postulaciones, remisión, estado del caso y filas de la bitácora.)

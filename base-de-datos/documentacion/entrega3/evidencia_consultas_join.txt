@@ -1,0 +1,85 @@
+J1. Reportes de condición por zona y categoría (JOIN de 3 tablas)
+           zona            |             categoria             | reportes | gravedad_percibida_promedio 
+---------------------------+-----------------------------------+----------+-----------------------------
+ San Martín                | Hueco en la vía                   |        6 |                        3.00
+ Centro                    | Alcantarilla sin tapa u obstruida |        4 |                        4.50
+ Hospital Rosario Pumarejo | Hueco en la vía                   |        3 |                        2.33
+ Novalito                  | Hueco en la vía                   |        3 |                        3.00
+ Novalito                  | Luminaria dañada                  |        3 |                        3.33
+ Primero de Mayo           | Hueco en la vía                   |        3 |                        3.00
+ Terminal de Transportes   | Alcantarilla sin tapa u obstruida |        3 |                        2.33
+ Villa Clara               | Hueco en la vía                   |        3 |                        3.33
+ Candelaria Sur            | Alcantarilla sin tapa u obstruida |        2 |                        4.00
+ Cañaguate                 | Acumulación de residuos           |        2 |                        5.00
+ Cañaguate                 | Fuga de agua                      |        2 |                        3.50
+ Cañaguate                 | Hueco en la vía                   |        2 |                        2.00
+ Centro                    | Hueco en la vía                   |        2 |                        1.50
+ Centro                    | Señalización deteriorada          |        2 |                        5.00
+ Garupal                   | Señalización deteriorada          |        2 |                        2.50
+(15 rows)
+
+J2. Reportes por zona, incluidas las zonas sin ninguno (LEFT JOIN)
+      zona       |    tipo     | reportes 
+-----------------+-------------+----------
+ Doce de Octubre | RESIDENCIAL |        0
+ Don Alberto     | RESIDENCIAL |        1
+ Santo Domingo   | RESIDENCIAL |        1
+ Don Carmelo     | RESIDENCIAL |        2
+ Iracal          | RESIDENCIAL |        2
+ La Nevada       | RESIDENCIAL |        2
+ Los Cortijos    | RESIDENCIAL |        2
+ Nuevo Milenio   | RESIDENCIAL |        2
+(8 rows)
+
+J3. Incidentes por categoría — condición en el ON (8 filas, incluye la categoría con 0)
+             categoria             | incidentes 
+-----------------------------------+------------
+ Hueco en la vía                   |          6
+ Alcantarilla sin tapa u obstruida |          3
+ Árbol en riesgo de caída          |          3
+ Fuga de agua                      |          2
+ Señalización deteriorada          |          2
+ Acumulación de residuos           |          1
+ Luminaria dañada                  |          1
+ Otros                             |          0
+(8 rows)
+
+J3b. CONTRASTE: la misma condición en el WHERE pierde la categoría con 0 (7 filas)
+             categoria             | incidentes 
+-----------------------------------+------------
+ Hueco en la vía                   |          6
+ Alcantarilla sin tapa u obstruida |          3
+ Árbol en riesgo de caída          |          3
+ Fuga de agua                      |          2
+ Señalización deteriorada          |          2
+ Acumulación de residuos           |          1
+ Luminaria dañada                  |          1
+(7 rows)
+
+J4. Facturación por abogado, incluido el que no ha sido elegido (LEFT JOIN + condición en el ON)
+ id_abogado |         abogado         | activo | casos_aceptados | total_facturado_cop 
+------------+-------------------------+--------+-----------------+---------------------
+          1 | Jorge Gutiérrez Montero | t      |               2 |           320000.00
+          3 | María Rincones Cuello   | t      |               2 |           320000.00
+          2 | Luis Oñate Castro       | t      |               1 |           200000.00
+          4 | Rosa Zuleta Quintero    | t      |               1 |           200000.00
+          5 | Jesús Zuleta Gámez      | f      |               0 |                   0
+(5 rows)
+
+J5. Antecedentes de cada incidente (autocombinación de reportes)
+ incidente |             categoria             | antecedente | fecha_antecedente | dias_de_anticipacion 
+-----------+-----------------------------------+-------------+-------------------+----------------------
+       121 | Hueco en la vía                   |           5 | 2026-03-22        |                   61
+       126 | Hueco en la vía                   |           5 | 2026-03-22        |                  114
+       126 | Hueco en la vía                   |           6 | 2026-06-01        |                   43
+       126 | Hueco en la vía                   |           7 | 2026-07-02        |                   12
+       129 | Alcantarilla sin tapa u obstruida |          20 | 2026-04-15        |                  106
+       129 | Alcantarilla sin tapa u obstruida |          21 | 2026-06-28        |                   32
+       129 | Alcantarilla sin tapa u obstruida |          22 | 2026-07-11        |                   19
+       130 | Luminaria dañada                  |           8 | 2026-04-02        |                  123
+       130 | Luminaria dañada                  |           9 | 2026-06-25        |                   39
+       130 | Luminaria dañada                  |          10 | 2026-07-26        |                    8
+       131 | Hueco en la vía                   |          25 | 2026-03-30        |                  134
+       131 | Hueco en la vía                   |          26 | 2026-06-11        |                   61
+(12 rows)
+

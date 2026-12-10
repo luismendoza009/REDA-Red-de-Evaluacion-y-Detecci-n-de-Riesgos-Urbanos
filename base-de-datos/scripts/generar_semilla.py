@@ -692,10 +692,11 @@ def main():
                                   "observacion", "fecha_consentimiento"], casos))
         f.write(inserts("postulaciones", ["id_postulacion", "id_caso", "id_abogado", "mensaje", "estado", "fecha_postulacion",
                                           "fecha_resolucion"], postulaciones))
-        f.write(inserts("calificaciones", ["id_calificacion", "id_caso", "id_abogado", "puntaje", "comentario", "fecha"],
-                        calificaciones))
+        # remisiones ANTES que calificaciones: el disparador trg_calificaciones_validar (019) exige la remisión aceptada
         f.write(inserts("remisiones", ["id_remision", "id_caso", "id_abogado", "fecha_envio", "estado_remision", "fecha_respuesta",
                                        "motivo_rechazo", "valor_cobrado"], remisiones))
+        f.write(inserts("calificaciones", ["id_calificacion", "id_caso", "id_abogado", "puntaje", "comentario", "fecha"],
+                        calificaciones))
 
     with open(os.path.join(SALIDA, "06_notificaciones.sql"), "w", encoding="utf-8") as f:
         f.write(cab)
